@@ -92,6 +92,30 @@ def test_match_detail_and_404(client):
     assert client.get("/api/matches/999999").status_code == 404
 
 
+def test_seasons(client):
+    _setup(client)
+    assert client.get("/api/seasons").json() == ["26/27", "25/26", "24/25", "23/24"]
+
+
+def test_standings(client, sheet_matches):
+    _setup(client)
+    table = client.get("/api/seasons/25/26/standings").json()
+    assert [row["position"] for row in table] == [1, 2, 3, 4]
+    assert all(row["played"] == 6 for row in table)
+    assert sum(row["goal_difference"] for row in table) == 0
+    keys = [(r["points"], r["goal_difference"], r["goals_for"]) for r in table]
+    assert keys == sorted(keys, reverse=True)
+
+    season = sheet_matches[sheet_matches["Sezon"] == "25/26"]
+    a_home = season[season["Gospodarz"] == "A"]
+    a = next(r for r in table if r["team"]["name"] == "A")
+    assert a["goals_for"] >= int(a_home["Gole_G"].sum())
+
+
+def test_standings_unknown_season(client):
+    assert client.get("/api/seasons/99/00/standings").status_code == 404
+
+
 def test_invalid_fixture_payload(client):
     payload = {"season": "26/27", "matches": [{"home": "A", "away": "a"}]}
     response = client.post("/api/admin/fixtures", json=payload, headers=ADMIN_HEADERS)
