@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.egg-info/
+.env
+
+backend/ml/artifacts/
+backend/*.db
+
+node_modules/
+.next/

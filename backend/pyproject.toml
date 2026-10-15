@@ -1,0 +1,50 @@
+[project]
+name = "okregowka-backend"
+version = "0.1.0"
+description = "Silnik predykcyjny i API symulatora typowania ligi okręgowej"
+requires-python = ">=3.12"
+dependencies = [
+    # silnik ML
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "scikit-learn>=1.5",
+    "scipy>=1.13",
+    "openpyxl>=3.1",
+    "joblib>=1.4",
+    "matplotlib>=3.8",
+    "tabulate>=0.9",
+    # API
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.8",
+    "pydantic-settings>=2.4",
+    "sqlalchemy>=2.0.30",
+    "alembic>=1.13",
+    "psycopg[binary]>=3.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["ml*", "app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+# Lokalny folder `alembic/` (migracje) nie jest pakietem projektu.
+known-third-party = ["alembic"]

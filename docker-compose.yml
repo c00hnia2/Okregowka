@@ -1,0 +1,35 @@
+# Uruchomienie: ustaw OKREGOWKA_ADMIN_TOKEN w pliku .env obok tego pliku, potem `docker compose up --build`.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: okregowka
+      POSTGRES_PASSWORD: okregowka
+      POSTGRES_DB: okregowka
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U okregowka"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      OKREGOWKA_DATABASE_URL: postgresql+psycopg://okregowka:okregowka@db:5432/okregowka
+      OKREGOWKA_ARTIFACTS_DIR: /data/artifacts
+      OKREGOWKA_ADMIN_TOKEN: ${OKREGOWKA_ADMIN_TOKEN:?ustaw OKREGOWKA_ADMIN_TOKEN w pliku .env}
+      OKREGOWKA_SYNC_INTERVAL_MINUTES: ${OKREGOWKA_SYNC_INTERVAL_MINUTES:-360}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      - artifacts:/data/artifacts
+
+volumes:
+  pgdata:
+  artifacts:

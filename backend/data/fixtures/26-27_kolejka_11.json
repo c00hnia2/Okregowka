@@ -1,0 +1,14 @@
+{
+  "season": "26/27",
+  "round": 11,
+  "matches": [
+    { "home": "Iskra Rybarzowice", "away": "ZET Tychy", "kickoff": "2026-10-17T11:00:00+02:00" },
+    { "home": "BAP Piast Gol Bieruń", "away": "JUW-e Jaroszowice", "kickoff": "2026-10-17T15:00:00+02:00" },
+    { "home": "Rotuz Bronów", "away": "Fortuna Wyry", "kickoff": "2026-10-17T15:00:00+02:00" },
+    { "home": "Ogrodnik Cielmice", "away": "Podbeskidzie III Bielsko-Biała", "kickoff": "2026-10-17T15:00:00+02:00" },
+    { "home": "Czarni Jaworze", "away": "GTS Bojszowy", "kickoff": "2026-10-17T15:00:00+02:00" },
+    { "home": "LKS Łąka", "away": "Iskra Pszczyna", "kickoff": "2026-10-18T15:00:00+02:00" },
+    { "home": "KS Bestwinka", "away": "Wilamowiczanka Wilamowice", "kickoff": "2026-10-18T15:00:00+02:00" },
+    { "home": "LKS Wisła Wielka", "away": "LKS Bestwina", "kickoff": "2026-10-18T15:00:00+02:00" }
+  ]
+}
