@@ -6,64 +6,11 @@ from sqlalchemy.orm import Session
 
 from app.models import Match, MatchStatus
 from app.services.wallet import SIGNUP_BONUS
-from tests.conftest import ADMIN_HEADERS
-
-FIXTURES = {
-    "season": "26/27",
-    "round": 1,
-    "matches": [
-        {"home": "A", "away": "B", "kickoff": "2099-10-18T15:00:00+02:00"},
-        {"home": "B", "away": "C", "kickoff": "2099-10-18T17:00:00+02:00"},
-        {"home": "C", "away": "D", "kickoff": "2020-10-17T15:00:00+02:00"},
-    ],
-}
-
-
-@pytest.fixture
-def setup(client):
-    assert client.post("/api/admin/fixtures", json=FIXTURES, headers=ADMIN_HEADERS).is_success
-    assert client.post("/api/admin/sync", headers=ADMIN_HEADERS).is_success
-    token = client.post(
-        "/api/auth/register",
-        json={"username": "gracz", "email": "gracz@example.com", "password": "tajne-haslo"},
-    ).json()["access_token"]
-    matches = client.get("/api/matches", params={"status": "scheduled"}).json()
-    by_home = {m["home_team"]["name"]: m for m in matches}
-    return {
-        "auth": {"Authorization": f"Bearer {token}"},
-        "open": by_home["A"],
-        "open2": by_home["B"],
-        "started": by_home["C"],
-    }
-
-
-def _leg(match, **overrides):
-    return {
-        "match_id": match["id"],
-        "market": "1x2",
-        "selection": "home",
-        "odds": match["prediction"]["odds"]["home"],
-        **overrides,
-    }
-
-
-def _post(client, setup, *coupons):
-    return client.post("/api/bets", json={"coupons": list(coupons)}, headers=setup["auth"])
-
-
-def _single(client, setup, match=None, stake=100, **leg_overrides):
-    return _post(
-        client, setup, {"stake": stake, "legs": [_leg(match or setup["open"], **leg_overrides)]}
-    )
-
-
-def _balance(client, setup):
-    return client.get("/api/me", headers=setup["auth"]).json()["balance"]
-
-
-def _payout(stake, odds):
-    cents = math.floor(round(stake * 100) * round(odds * 100) / 100)
-    return cents / 100
+from tests.conftest import bet_leg as _leg
+from tests.conftest import expected_payout as _payout
+from tests.conftest import place_coupons as _post
+from tests.conftest import place_single as _single
+from tests.conftest import player_balance as _balance
 
 
 def test_place_single_debits_wallet(client, setup):

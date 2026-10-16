@@ -1,4 +1,5 @@
 import itertools
+import math
 import random
 from collections.abc import Iterator
 
@@ -94,3 +95,62 @@ def client(db_engine: Engine, settings: Settings, sheet) -> Iterator[TestClient]
     app.dependency_overrides[get_matches_loader] = lambda: lambda _source: sheet["matches"]
     with TestClient(app) as test_client:
         yield test_client
+
+
+FIXTURES = {
+    "season": "26/27",
+    "round": 1,
+    "matches": [
+        {"home": "A", "away": "B", "kickoff": "2099-10-18T15:00:00+02:00"},
+        {"home": "B", "away": "C", "kickoff": "2099-10-18T17:00:00+02:00"},
+        {"home": "C", "away": "D", "kickoff": "2020-10-17T15:00:00+02:00"},
+    ],
+}
+
+
+@pytest.fixture
+def setup(client):
+    """Terminarz z dwoma otwartymi meczami i jednym rozpoczętym oraz zalogowany gracz."""
+    assert client.post("/api/admin/fixtures", json=FIXTURES, headers=ADMIN_HEADERS).is_success
+    assert client.post("/api/admin/sync", headers=ADMIN_HEADERS).is_success
+    token = client.post(
+        "/api/auth/register",
+        json={"username": "gracz", "email": "gracz@example.com", "password": "tajne-haslo"},
+    ).json()["access_token"]
+    matches = client.get("/api/matches", params={"status": "scheduled"}).json()
+    by_home = {m["home_team"]["name"]: m for m in matches}
+    return {
+        "auth": {"Authorization": f"Bearer {token}"},
+        "open": by_home["A"],
+        "open2": by_home["B"],
+        "started": by_home["C"],
+    }
+
+
+def bet_leg(match, **overrides):
+    return {
+        "match_id": match["id"],
+        "market": "1x2",
+        "selection": "home",
+        "odds": match["prediction"]["odds"]["home"],
+        **overrides,
+    }
+
+
+def place_coupons(client, setup, *coupons):
+    return client.post("/api/bets", json={"coupons": list(coupons)}, headers=setup["auth"])
+
+
+def place_single(client, setup, match=None, stake=100, **leg_overrides):
+    return place_coupons(
+        client, setup, {"stake": stake, "legs": [bet_leg(match or setup["open"], **leg_overrides)]}
+    )
+
+
+def player_balance(client, setup):
+    return client.get("/api/me", headers=setup["auth"]).json()["balance"]
+
+
+def expected_payout(stake, odds):
+    cents = math.floor(round(stake * 100) * round(odds * 100) / 100)
+    return cents / 100

@@ -5,7 +5,7 @@ import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.schemas.admin import SyncReportOut
+from app.schemas.admin import SettlementOut, SyncReportOut
 from app.services.sync import SyncReport, run_sync
 
 MatchesLoader = Callable[[str], pd.DataFrame]
@@ -42,6 +42,7 @@ def to_report_out(report: SyncReport) -> SyncReportOut:
         matches_created=r.matches_created,
         matches_finished=r.matches_finished,
         scores_corrected=r.scores_corrected,
+        settlement=SettlementOut.model_validate(report.settlement),
         retrained=report.retrained,
         model_version=report.model_version,
         predictions_created=report.predictions_created,

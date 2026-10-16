@@ -15,6 +15,7 @@ from app.services.predictions import (
     refresh_predictions,
     train_new_version,
 )
+from app.services.settlement import SettlementReport, settle_bets
 from app.services.teams import TeamResolver
 from ml.data_loader import (
     AWAY_GOALS,
@@ -41,6 +42,7 @@ class ResultsSyncReport:
 @dataclass
 class SyncReport:
     results: ResultsSyncReport
+    settlement: SettlementReport
     retrained: bool
     model_version: str | None
     predictions_created: int
@@ -97,23 +99,24 @@ def sync_results(db: Session, matches: pd.DataFrame) -> ResultsSyncReport:
 def run_sync(
     db: Session, matches: pd.DataFrame, settings: Settings, force: bool = False
 ) -> SyncReport:
-    """Synchronizuje wyniki; jeśli coś się zmieniło, trenuje nową wersję modelu.
+    """Synchronizuje wyniki, rozlicza kupony i – jeśli coś się zmieniło – trenuje nowy model.
 
     Nie zatwierdza transakcji – robi to wywołujący.
     """
     results = sync_results(db, matches)
+    settlement = settle_bets(db)
 
     if force or results.changed or get_active_version(db) is None:
         version, artifact = train_new_version(
             db, load_training_matches(db), settings.model_name, settings.artifacts_dir
         )
         created = refresh_predictions(db, version, artifact)
-        return SyncReport(results, retrained=True, model_version=version.version,
+        return SyncReport(results, settlement, retrained=True, model_version=version.version,
                           predictions_created=created)
 
     loaded = load_active_model(db)
     assert loaded is not None
     version, artifact = loaded
     created = refresh_predictions(db, version, artifact, only_missing=True)
-    return SyncReport(results, retrained=False, model_version=version.version,
+    return SyncReport(results, settlement, retrained=False, model_version=version.version,
                       predictions_created=created)
