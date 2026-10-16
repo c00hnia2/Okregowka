@@ -18,7 +18,7 @@ const MODEL_NAMES: Record<string, string> = {
 export default function ModelPage() {
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold tracking-tight text-white">Model AI</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-slate-900">Model AI</h1>
       <Suspense fallback={<BlockSkeleton />}>
         <ModelInfo />
       </Suspense>
@@ -31,9 +31,9 @@ async function ModelInfo() {
   const model = await getModel();
   if (!model) {
     return (
-      <p className="rounded-xl border border-slate-800 bg-slate-900 p-6 text-slate-400">
+      <p className="rounded-xl border border-slate-200 bg-white shadow-sm p-6 text-slate-500">
         Model nie został jeszcze wytrenowany. Uruchom{" "}
-        <code className="text-slate-200">python -m app.jobs sync</code>.
+        <code className="text-slate-800">python -m app.jobs sync</code>.
       </p>
     );
   }
@@ -47,20 +47,20 @@ async function ModelInfo() {
   ];
 
   return (
-    <section className="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-6">
+    <section className="space-y-4 rounded-xl border border-slate-200 bg-white shadow-sm p-6">
       <div>
-        <h2 className="text-xl font-semibold text-white">
+        <h2 className="text-xl font-semibold text-slate-900">
           {MODEL_NAMES[model.model_name] ?? model.model_name}
         </h2>
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-slate-500">
           Wersja {model.version} · wytrenowany {formatDateTime(model.trained_at)}
         </p>
       </div>
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className="rounded-lg bg-slate-800/60 p-3">
-            <dt className="text-xs text-slate-400">{s.label}</dt>
-            <dd className="mt-1 font-mono text-2xl text-white">{s.value}</dd>
+          <div key={s.label} className="rounded-lg bg-brand-50 p-3">
+            <dt className="text-xs text-slate-500">{s.label}</dt>
+            <dd className="mt-1 font-mono text-2xl text-slate-900">{s.value}</dd>
           </div>
         ))}
       </dl>
@@ -98,10 +98,10 @@ function HowItWorks() {
   return (
     <section className="grid gap-4 md:grid-cols-2">
       {steps.map((s, i) => (
-        <div key={s.title} className="rounded-xl border border-slate-800 bg-slate-900 p-5">
-          <p className="text-xs font-semibold text-emerald-400">Krok {i + 1}</p>
-          <h3 className="mt-1 font-semibold text-white">{s.title}</h3>
-          <p className="mt-2 text-sm text-slate-400">{s.text}</p>
+        <div key={s.title} className="rounded-xl border border-slate-200 bg-white shadow-sm p-5">
+          <p className="text-xs font-semibold text-brand-500">Krok {i + 1}</p>
+          <h3 className="mt-1 font-semibold text-slate-900">{s.title}</h3>
+          <p className="mt-2 text-sm text-slate-500">{s.text}</p>
         </div>
       ))}
     </section>

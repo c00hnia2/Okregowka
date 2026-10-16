@@ -24,8 +24,8 @@ export function NavLinks({ pathname }: { pathname: string | null }) {
           href={link.href}
           className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm transition ${
             isActive(link.href, pathname)
-              ? "bg-emerald-500/15 text-emerald-300"
-              : "text-slate-300 hover:bg-slate-800 hover:text-white"
+              ? "bg-white text-brand-600 shadow-sm"
+              : "text-slate-600 hover:bg-brand-100 hover:text-slate-900"
           }`}
         >
           {link.label}

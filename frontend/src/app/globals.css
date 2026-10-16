@@ -1,11 +1,22 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand-50: #eef0fe;
+  --color-brand-100: #dfe2fd;
+  --color-brand-200: #c3c8fb;
+  --color-brand-300: #9ca3f7;
+  --color-brand-400: #6e78f1;
+  --color-brand-500: #3440eb;
+  --color-brand-600: #2a33c9;
+  --color-brand-700: #232aa3;
+}
+
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
-  background: var(--color-slate-950);
-  color: var(--color-slate-200);
+  background: var(--color-white);
+  color: var(--color-slate-700);
 }
