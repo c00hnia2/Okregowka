@@ -30,6 +30,12 @@ export async function UserMenu() {
   return (
     <div className="flex items-center gap-2 text-sm">
       <Link
+        href="/zaklady"
+        className="rounded-lg px-3 py-2 text-slate-600 transition hover:bg-brand-100 hover:text-slate-900"
+      >
+        Moje zakłady
+      </Link>
+      <Link
         href="/portfel"
         title="Twój portfel"
         className="flex items-center gap-2 rounded-lg bg-white px-3 py-1.5 shadow-sm transition hover:ring-2 hover:ring-brand-200"

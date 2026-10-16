@@ -1,15 +1,17 @@
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.types import to_points
 from app.models import TransactionKind, User, WalletTransaction
 
-SIGNUP_BONUS = 1000
+SIGNUP_BONUS = Decimal("1000.00")
 
 
 class InsufficientFundsError(Exception):
-    def __init__(self, balance: int, amount: int) -> None:
+    def __init__(self, balance: Decimal, amount: Decimal) -> None:
         super().__init__(f"Za mało punktów: saldo {balance}, potrzeba {-amount}")
         self.balance = balance
         self.amount = amount
@@ -18,20 +20,24 @@ class InsufficientFundsError(Exception):
 @dataclass(frozen=True)
 class TransactionRow:
     transaction: WalletTransaction
-    balance_after: int
+    balance_after: Decimal
 
 
-def get_balance(db: Session, user_id: int) -> int:
-    total = db.scalar(
-        select(func.coalesce(func.sum(WalletTransaction.amount), 0)).where(
-            WalletTransaction.user_id == user_id
+def _sum_points(value) -> Decimal:
+    # SQLite sumuje w liczbach zmiennoprzecinkowych (np. 899.0899999…).
+    return to_points(str(value or 0), ROUND_HALF_UP)
+
+
+def get_balance(db: Session, user_id: int) -> Decimal:
+    return _sum_points(
+        db.scalar(
+            select(func.sum(WalletTransaction.amount)).where(WalletTransaction.user_id == user_id)
         )
     )
-    return int(total)
 
 
 def post_transaction(
-    db: Session, user_id: int, amount: int, kind: TransactionKind, reference: str
+    db: Session, user_id: int, amount: Decimal, kind: TransactionKind, reference: str
 ) -> WalletTransaction:
     """Księguje zmianę salda; obciążenie, po którym saldo spadłoby poniżej zera, jest odrzucane.
 
@@ -39,6 +45,9 @@ def post_transaction(
     na tym samym portfelu, więc dwa jednoczesne zakłady nie wydadzą tych samych punktów.
     Nie zatwierdza transakcji – robi to wywołujący.
     """
+    amount = Decimal(amount)
+    if amount != to_points(amount):
+        raise ValueError("Kwota może mieć najwyżej dwa miejsca po przecinku")
     if amount == 0:
         raise ValueError("Kwota transakcji nie może być zerowa")
     db.execute(select(User.id).where(User.id == user_id).with_for_update())
@@ -73,7 +82,7 @@ def list_transactions(
             .limit(offset)
             .subquery()
         )
-        balance -= int(db.scalar(select(func.coalesce(func.sum(newer.c.amount), 0))))
+        balance -= _sum_points(db.scalar(select(func.sum(newer.c.amount))))
 
     rows = []
     for entry in entries:

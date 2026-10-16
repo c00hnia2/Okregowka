@@ -40,6 +40,7 @@ export type Match = {
   home_goals: number | null;
   away_goals: number | null;
   prediction: Prediction | null;
+  betting_open: boolean;
 };
 
 export type ModelVersion = {
@@ -89,12 +90,53 @@ export type WalletTransaction = {
 
 export type Wallet = { balance: number; transactions: WalletTransaction[] };
 
+export type BetMarket = "1x2" | "total_goals";
+export type BetSelection = "home" | "draw" | "away" | "over" | "under";
+export type BetStatus = "open" | "won" | "lost" | "refunded";
+
+export type BetLeg = {
+  id: number;
+  match: Omit<Match, "prediction" | "betting_open">;
+  market: BetMarket;
+  selection: BetSelection;
+  line: number | null;
+  odds: number;
+  status: BetStatus;
+};
+
+export type Bet = {
+  id: number;
+  kind: "single" | "acca";
+  odds: number;
+  stake: number;
+  potential_payout: number;
+  status: BetStatus;
+  payout: number | null;
+  placed_at: string;
+  settled_at: string | null;
+  legs: BetLeg[];
+};
+
+export type LegRequest = {
+  match_id: number;
+  market: BetMarket;
+  selection: BetSelection;
+  line: number | null;
+  odds: number;
+};
+
+export type CouponRequest = { stake: number; legs: LegRequest[] };
+
+export type OddsChange = LegRequest;
+
 export type Token = { access_token: string; token_type: "bearer"; expires_in: number };
 
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Pełne `detail` z odpowiedzi, gdy backend zwraca coś więcej niż tekst. */
+    readonly detail?: unknown,
   ) {
     super(message);
   }
@@ -128,8 +170,14 @@ async function request<T>(path: string, { params, token, body }: RequestOptions 
   }
   if (!response.ok) {
     const data = await response.json().catch(() => null);
-    const detail = typeof data?.detail === "string" ? data.detail : `Błąd API: ${response.status}`;
-    throw new ApiError(response.status, detail);
+    const detail = data?.detail;
+    const message =
+      typeof detail === "string"
+        ? detail
+        : typeof detail?.message === "string"
+          ? detail.message
+          : `Błąd API: ${response.status}`;
+    throw new ApiError(response.status, message, detail);
   }
   return (await response.json()) as T;
 }
@@ -193,4 +241,14 @@ export function getMe(token: string | undefined) {
 
 export function getWallet(token: string | undefined) {
   return orAnonymous(token, (t) => request<Wallet>("/me/wallet", { token: t }));
+}
+
+export function getMyBets(token: string | undefined, settled?: boolean) {
+  return orAnonymous(token, (t) =>
+    request<Bet[]>("/me/bets", { token: t, params: { settled: settled?.toString(), limit: 100 } }),
+  );
+}
+
+export function placeBets(token: string, coupons: CouponRequest[]) {
+  return request<{ bets: Bet[]; balance: number }>("/bets", { token, body: { coupons } });
 }

@@ -41,8 +41,21 @@ export const formatDateTime = (iso: string) => dateTimeFormat.format(new Date(is
 
 export const formatPercent = (p: number) => `${Math.round(p * 100)}%`;
 export const formatOdds = (odds: number | null) => (odds === null ? "–" : odds.toFixed(2));
-const pointsFormat = new Intl.NumberFormat("pl-PL", { useGrouping: "always" });
+const pointsFormat = new Intl.NumberFormat("pl-PL", {
+  useGrouping: "always",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 export const formatPoints = (points: number) => pointsFormat.format(points);
 export const formatSignedPoints = (points: number) =>
   `${points > 0 ? "+" : points < 0 ? "−" : ""}${pointsFormat.format(Math.abs(points))}`;
+export function eventsLabel(n: number) {
+  if (n === 1) return "1 zdarzenie";
+  const lastTwo = n % 100;
+  const last = n % 10;
+  return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14)
+    ? `${n} zdarzenia`
+    : `${n} zdarzeń`;
+}
+
 export const formatGoals = (xg: number | null) => (xg === null ? "–" : xg.toFixed(2));

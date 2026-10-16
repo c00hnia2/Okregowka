@@ -2,11 +2,11 @@ import "server-only";
 
 import { cookies } from "next/headers";
 
-import { getMe, getWallet } from "@/lib/api";
+import { getMe, getMyBets, getWallet } from "@/lib/api";
 
 const COOKIE_NAME = "okregowka_session";
 
-async function getToken() {
+export async function getToken() {
   return (await cookies()).get(COOKIE_NAME)?.value;
 }
 
@@ -31,6 +31,10 @@ export async function getCurrentUser() {
 
 export async function getCurrentWallet() {
   return getWallet(await getToken());
+}
+
+export async function getCurrentBets(settled?: boolean) {
+  return getMyBets(await getToken(), settled);
 }
 
 /** Przyjmuje tylko ścieżki w obrębie aplikacji, żeby `?next=` nie przekierował na obcą stronę. */

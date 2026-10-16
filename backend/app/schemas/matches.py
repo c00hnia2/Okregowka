@@ -3,6 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict
 
 from app.models import GoalLinePrediction, Match, MatchStatus, Prediction
+from app.services.bets import betting_closed_reason
 from ml.odds import fair_odds
 
 
@@ -82,10 +83,12 @@ class MatchOut(BaseModel):
     home_goals: int | None
     away_goals: int | None
     prediction: PredictionOut | None
+    betting_open: bool
 
     @classmethod
     def from_model(cls, m: Match) -> "MatchOut":
         return cls(
+            betting_open=betting_closed_reason(m) is None,
             id=m.id,
             season=m.season,
             round=m.round,

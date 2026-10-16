@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
 from app.models import TransactionKind
+from app.schemas.types import PointsOut
 from app.services.wallet import TransactionRow
 
 Username = Annotated[
@@ -33,16 +34,16 @@ class UserOut(BaseModel):
     username: str
     email: str
     created_at: datetime
-    balance: int
+    balance: PointsOut
 
 
 class TransactionOut(BaseModel):
     id: int
-    amount: int
+    amount: PointsOut
     kind: TransactionKind
     reference: str
     created_at: datetime
-    balance_after: int
+    balance_after: PointsOut
 
     @classmethod
     def from_row(cls, row: TransactionRow) -> "TransactionOut":
@@ -58,5 +59,5 @@ class TransactionOut(BaseModel):
 
 
 class WalletOut(BaseModel):
-    balance: int
+    balance: PointsOut
     transactions: list[TransactionOut]

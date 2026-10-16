@@ -1,11 +1,41 @@
 from datetime import UTC, datetime
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
-from sqlalchemy import DateTime
+from sqlalchemy import DateTime, Numeric
 from sqlalchemy.types import TypeDecorator
+
+CENT = Decimal("0.01")
 
 
 def utcnow() -> datetime:
     return datetime.now(UTC)
+
+
+def to_points(value: Decimal | int | str, rounding: str = ROUND_DOWN) -> Decimal:
+    """Kwota punktów z dokładnością do setnych (domyślnie obcięta w dół)."""
+    return Decimal(value).quantize(CENT, rounding=rounding)
+
+
+class Points(TypeDecorator[Decimal]):
+    """Kwota punktów: NUMERIC(12, 2) w bazie, Decimal w Pythonie.
+
+    SQLite nie ma typu dziesiętnego i zwraca liczby zmiennoprzecinkowe,
+    więc odczyt jest zaokrąglany z powrotem do groszy.
+    """
+
+    impl = Numeric(12, 2)
+    cache_ok = True
+
+    def process_bind_param(self, value: Decimal | int | None, dialect) -> Decimal | str | None:
+        if value is None:
+            return None
+        value = to_points(value)
+        return str(value) if dialect.name == "sqlite" else value
+
+    def process_result_value(self, value, dialect) -> Decimal | None:
+        if value is None:
+            return None
+        return to_points(str(value), ROUND_HALF_UP)
 
 
 class UTCDateTime(TypeDecorator[datetime]):

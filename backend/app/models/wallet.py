@@ -1,11 +1,12 @@
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
 
 from sqlalchemy import CheckConstraint, Enum, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
-from app.core.types import UTCDateTime, utcnow
+from app.core.types import Points, UTCDateTime, utcnow
 
 
 class TransactionKind(StrEnum):
@@ -32,7 +33,7 @@ class WalletTransaction(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    amount: Mapped[int]
+    amount: Mapped[Decimal] = mapped_column(Points())
     kind: Mapped[TransactionKind] = mapped_column(
         Enum(
             TransactionKind,

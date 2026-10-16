@@ -4,6 +4,8 @@ from fastapi import APIRouter, Query
 
 from app.api.deps import CurrentUser, DbSession
 from app.schemas.auth import TransactionOut, UserOut, WalletOut
+from app.schemas.bets import BetOut
+from app.services.bets import list_bets
 from app.services.wallet import get_balance, list_transactions
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -32,3 +34,15 @@ def get_wallet(
         balance=get_balance(db, user.id),
         transactions=[TransactionOut.from_row(r) for r in rows],
     )
+
+
+@router.get("/bets")
+def get_my_bets(
+    user: CurrentUser,
+    db: DbSession,
+    settled: bool | None = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[BetOut]:
+    bets = list_bets(db, user.id, settled=settled, limit=limit, offset=offset)
+    return [BetOut.from_model(b) for b in bets]

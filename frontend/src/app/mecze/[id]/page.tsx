@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { GoalLinesTable } from "@/components/GoalLinesTable";
 import { OddsRow } from "@/components/OddsRow";
 import { ProbabilityBar } from "@/components/ProbabilityBar";
+import { SelectableGoalLines, SelectableOdds } from "@/components/SelectableOdds";
 import { BlockSkeleton } from "@/components/Skeleton";
 import { TeamLogo } from "@/components/TeamLogo";
 import { getMatch } from "@/lib/api";
@@ -31,6 +32,7 @@ async function MatchDetails({ id }: { id: number }) {
 
   const p = match.prediction;
   const finished = match.status === "finished";
+  const info = { id: match.id, homeLabel: match.home_team.name, awayLabel: match.away_team.name };
 
   return (
     <article className="space-y-6">
@@ -56,24 +58,44 @@ async function MatchDetails({ id }: { id: number }) {
       </header>
 
       {p ? (
-        <div className="grid gap-6 md:grid-cols-2">
-          <section className="space-y-4 rounded-xl border border-slate-200 bg-white shadow-sm p-5">
-            <h2 className="font-semibold text-slate-900">Wynik meczu (1X2)</h2>
-            <ProbabilityBar home={p.p_home} draw={p.p_draw} away={p.p_away} />
-            <OddsRow prediction={p} homeLabel={match.home_team.name} awayLabel={match.away_team.name} />
-          </section>
+        <div className="space-y-6">
+          <div className="grid gap-6 md:grid-cols-2">
+            <section className="space-y-4 rounded-xl border border-slate-200 bg-white shadow-sm p-5">
+              <h2 className="font-semibold text-slate-900">Wynik meczu (1X2)</h2>
+              <ProbabilityBar home={p.p_home} draw={p.p_draw} away={p.p_away} />
+              {match.betting_open ? (
+                <SelectableOdds match={info} prediction={p} />
+              ) : (
+                <OddsRow prediction={p} homeLabel={info.homeLabel} awayLabel={info.awayLabel} />
+              )}
+            </section>
 
-          <section className="space-y-4 rounded-xl border border-slate-200 bg-white shadow-sm p-5">
-            <h2 className="font-semibold text-slate-900">Bramki</h2>
-            <dl className="grid grid-cols-3 gap-2 text-center text-sm">
-              <Stat label="xG gospodarz" value={formatGoals(p.home_xg)} />
-              <Stat label="xG łącznie" value={formatGoals(p.total_xg)} />
-              <Stat label="xG gość" value={formatGoals(p.away_xg)} />
-            </dl>
-            <GoalLinesTable lines={p.goal_lines} />
-          </section>
+            <section className="space-y-4 rounded-xl border border-slate-200 bg-white shadow-sm p-5">
+              <h2 className="font-semibold text-slate-900">Bramki</h2>
+              <dl className="grid grid-cols-3 gap-2 text-center text-sm">
+                <Stat label="xG gospodarz" value={formatGoals(p.home_xg)} />
+                <Stat label="xG łącznie" value={formatGoals(p.total_xg)} />
+                <Stat label="xG gość" value={formatGoals(p.away_xg)} />
+              </dl>
+              {match.betting_open ? (
+                <SelectableGoalLines match={info} lines={p.goal_lines} />
+              ) : (
+                <GoalLinesTable lines={p.goal_lines} />
+              )}
+            </section>
+          </div>
 
-          <p className="text-xs text-slate-500 md:col-span-2">
+          <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-500">
+            {match.betting_open
+              ? "Kliknij kurs, żeby dodać typ do kuponu."
+              : finished
+                ? "Mecz zakończony."
+                : match.status === "cancelled"
+                  ? "Mecz odwołany – zakłady są zamknięte."
+                  : "Mecz już się rozpoczął – zakłady są zamknięte."}
+          </p>
+
+          <p className="text-xs text-slate-500">
             Wersja modelu: {p.model_version}. xG to średnia liczba goli, jakiej model spodziewa
             się po każdej drużynie. „Over 4.5” oznacza co najmniej 5 goli w meczu.
           </p>
