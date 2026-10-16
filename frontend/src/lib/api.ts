@@ -117,6 +117,31 @@ export type Bet = {
   legs: BetLeg[];
 };
 
+export type PlayerStats = {
+  /** null – gracz nie postawił jeszcze żadnego kuponu */
+  position: number | null;
+  username: string;
+  is_bot: boolean;
+  bets_open: number;
+  bets_settled: number;
+  bets_won: number;
+  bets_lost: number;
+  bets_refunded: number;
+  staked: number;
+  returned: number;
+  profit: number;
+  roi: number | null;
+  hit_rate: number | null;
+  biggest_win: number | null;
+  best_odds_won: number | null;
+};
+
+export type PlayerProfile = {
+  stats: PlayerStats;
+  member_since: string;
+  recent_bets: Bet[];
+};
+
 export type LegRequest = {
   match_id: number;
   market: BetMarket;
@@ -247,6 +272,18 @@ export function getMyBets(token: string | undefined, settled?: boolean) {
   return orAnonymous(token, (t) =>
     request<Bet[]>("/me/bets", { token: t, params: { settled: settled?.toString(), limit: 100 } }),
   );
+}
+
+export function getMyStats(token: string | undefined) {
+  return orAnonymous(token, (t) => request<PlayerStats>("/me/stats", { token: t }));
+}
+
+export function getLeaderboard() {
+  return request<PlayerStats[]>("/leaderboard");
+}
+
+export function getPlayer(username: string) {
+  return orNull(request<PlayerProfile>(`/players/${encodeURIComponent(username)}`));
 }
 
 export function placeBets(token: string, coupons: CouponRequest[]) {

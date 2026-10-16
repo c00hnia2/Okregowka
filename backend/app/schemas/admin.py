@@ -25,6 +25,7 @@ class SyncReportOut(BaseModel):
     retrained: bool
     model_version: str | None
     predictions_created: int
+    ai_bets_placed: int
 
 
 class FixtureImportOut(BaseModel):
@@ -35,3 +36,4 @@ class FixtureImportOut(BaseModel):
     skipped_finished: int
     teams_created: list[str]
     predictions_created: int
+    ai_bets_placed: int

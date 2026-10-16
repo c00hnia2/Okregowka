@@ -29,7 +29,10 @@ class Settings(BaseSettings):
     # 0 wyłącza automatyczną synchronizację z arkuszem.
     sync_interval_minutes: int = 0
 
-    cors_origins: list[str] = ["http://localhost:3000"]
+    # Gracz-AI obstawia każdy mecz według modelu – punkt odniesienia w rankingu.
+    ai_player_enabled: bool = True
+
+    cors_origins: list[str] = ["http://localhost:3000", "http://localhost:3001"]
 
     # Bez ustawionego sekretu każdy restart serwera unieważnia wszystkie sesje.
     jwt_secret: str = Field(default_factory=lambda: secrets.token_urlsafe(32))

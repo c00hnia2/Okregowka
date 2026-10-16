@@ -28,8 +28,8 @@ def sync(
 
 
 @router.post("/fixtures")
-def post_fixtures(data: FixtureFileIn, db: DbSession) -> FixtureImportOut:
-    report = import_fixtures(db, data)
+def post_fixtures(data: FixtureFileIn, db: DbSession, settings: AppSettings) -> FixtureImportOut:
+    report = import_fixtures(db, data, ai_player_enabled=settings.ai_player_enabled)
     db.commit()
     return FixtureImportOut.model_validate(report)
 

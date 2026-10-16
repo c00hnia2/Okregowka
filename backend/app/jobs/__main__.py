@@ -39,7 +39,7 @@ def _import_fixtures(path: Path) -> None:
         sys.exit(f"Niepoprawny plik terminarza {path}:\n{e}")
 
     with SessionLocal() as db:
-        report = import_fixtures(db, data)
+        report = import_fixtures(db, data, ai_player_enabled=get_settings().ai_player_enabled)
         db.commit()
     _print(FixtureImportOut.model_validate(report))
 

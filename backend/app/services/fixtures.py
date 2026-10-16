@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Match, MatchStatus
 from app.schemas.fixtures import FixtureFileIn
+from app.services.ai_player import place_ai_bets
 from app.services.predictions import load_active_model, refresh_predictions
 from app.services.teams import TeamResolver
 
@@ -18,12 +19,15 @@ class FixtureImportReport:
     skipped_finished: int = 0
     teams_created: list[str] = field(default_factory=list)
     predictions_created: int = 0
+    ai_bets_placed: int = 0
 
 
-def import_fixtures(db: Session, data: FixtureFileIn) -> FixtureImportReport:
+def import_fixtures(
+    db: Session, data: FixtureFileIn, ai_player_enabled: bool = False
+) -> FixtureImportReport:
     """Dodaje lub aktualizuje mecze zaplanowane; rozegranych nie rusza.
 
-    Jeśli istnieje aktywny model, nowe mecze od razu dostają predykcje.
+    Jeśli istnieje aktywny model, nowe mecze od razu dostają predykcje (i zakłady gracza-AI).
     Nie zatwierdza transakcji – robi to wywołujący.
     """
     resolver = TeamResolver(db)
@@ -65,4 +69,6 @@ def import_fixtures(db: Session, data: FixtureFileIn) -> FixtureImportReport:
     active = load_active_model(db)
     if active is not None:
         report.predictions_created = refresh_predictions(db, *active, only_missing=True)
+        if ai_player_enabled:
+            report.ai_bets_placed = place_ai_bets(db)
     return report

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.models import Match, MatchStatus
+from app.services.ai_player import place_ai_bets
 from app.services.predictions import (
     get_active_version,
     load_active_model,
@@ -46,6 +47,7 @@ class SyncReport:
     retrained: bool
     model_version: str | None
     predictions_created: int
+    ai_bets_placed: int = 0
 
 
 def sync_results(db: Session, matches: pd.DataFrame) -> ResultsSyncReport:
@@ -106,17 +108,18 @@ def run_sync(
     results = sync_results(db, matches)
     settlement = settle_bets(db)
 
-    if force or results.changed or get_active_version(db) is None:
+    retrained = force or results.changed or get_active_version(db) is None
+    if retrained:
         version, artifact = train_new_version(
             db, load_training_matches(db), settings.model_name, settings.artifacts_dir
         )
         created = refresh_predictions(db, version, artifact)
-        return SyncReport(results, settlement, retrained=True, model_version=version.version,
-                          predictions_created=created)
+    else:
+        loaded = load_active_model(db)
+        assert loaded is not None
+        version, artifact = loaded
+        created = refresh_predictions(db, version, artifact, only_missing=True)
 
-    loaded = load_active_model(db)
-    assert loaded is not None
-    version, artifact = loaded
-    created = refresh_predictions(db, version, artifact, only_missing=True)
-    return SyncReport(results, settlement, retrained=False, model_version=version.version,
-                      predictions_created=created)
+    ai_bets = place_ai_bets(db) if settings.ai_player_enabled else 0
+    return SyncReport(results, settlement, retrained=retrained, model_version=version.version,
+                      predictions_created=created, ai_bets_placed=ai_bets)

@@ -46,4 +46,5 @@ def to_report_out(report: SyncReport) -> SyncReportOut:
         retrained=report.retrained,
         model_version=report.model_version,
         predictions_created=report.predictions_created,
+        ai_bets_placed=report.ai_bets_placed,
     )

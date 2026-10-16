@@ -40,6 +40,11 @@ export const formatTime = (iso: string) => timeFormat.format(new Date(iso));
 export const formatDateTime = (iso: string) => dateTimeFormat.format(new Date(iso));
 
 export const formatPercent = (p: number) => `${Math.round(p * 100)}%`;
+export const formatSignedPercent = (p: number | null) => {
+  if (p === null) return "–";
+  const value = Math.round(p * 1000) / 10;
+  return `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toLocaleString("pl-PL")}%`;
+};
 export const formatOdds = (odds: number | null) => (odds === null ? "–" : odds.toFixed(2));
 const pointsFormat = new Intl.NumberFormat("pl-PL", {
   useGrouping: "always",

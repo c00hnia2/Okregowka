@@ -171,8 +171,8 @@ class _CouponBuilder:
         )
 
 
-def place_coupons(db: Session, user_id: int, coupons: list[CouponRequest]) -> list[Bet]:
-    """Przyjmuje kupony i pobiera stawki z portfela – wszystkie albo żaden.
+def add_coupons(db: Session, user_id: int, coupons: list[CouponRequest]) -> list[Bet]:
+    """Waliduje kupony, zapisuje je i pobiera stawki; nie zatwierdza transakcji.
 
     Gracz przesyła kursy, które widział; jeśli model w międzyczasie któryś przeliczył,
     całość jest odrzucana, żeby nikt nie postawił „w ciemno” po innym kursie.
@@ -185,11 +185,17 @@ def place_coupons(db: Session, user_id: int, coupons: list[CouponRequest]) -> li
     if builder.changes:
         raise OddsChangedError(builder.changes)
 
+    for bet in bets:
+        db.add(bet)
+        db.flush()
+        post_transaction(db, user_id, -bet.stake, TransactionKind.BET_STAKE, f"bet:{bet.id}")
+    return bets
+
+
+def place_coupons(db: Session, user_id: int, coupons: list[CouponRequest]) -> list[Bet]:
+    """Przyjmuje kupony gracza – wszystkie albo żaden."""
     try:
-        for bet in bets:
-            db.add(bet)
-            db.flush()
-            post_transaction(db, user_id, -bet.stake, TransactionKind.BET_STAKE, f"bet:{bet.id}")
+        bets = add_coupons(db, user_id, coupons)
     except Exception:
         db.rollback()
         raise

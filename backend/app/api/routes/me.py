@@ -5,7 +5,9 @@ from fastapi import APIRouter, Query
 from app.api.deps import CurrentUser, DbSession
 from app.schemas.auth import TransactionOut, UserOut, WalletOut
 from app.schemas.bets import BetOut
+from app.schemas.stats import PlayerStatsOut
 from app.services.bets import list_bets
+from app.services.stats import player_ranking
 from app.services.wallet import get_balance, list_transactions
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -34,6 +36,11 @@ def get_wallet(
         balance=get_balance(db, user.id),
         transactions=[TransactionOut.from_row(r) for r in rows],
     )
+
+
+@router.get("/stats")
+def get_my_stats(user: CurrentUser, db: DbSession) -> PlayerStatsOut:
+    return PlayerStatsOut.build(*player_ranking(db, user))
 
 
 @router.get("/bets")

@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/", label: "Najbliższe mecze" },
   { href: "/wyniki", label: "Wyniki" },
   { href: "/tabela", label: "Tabela" },
+  { href: "/ranking", label: "Ranking" },
   { href: "/model", label: "Model AI" },
 ];
 
