@@ -22,10 +22,27 @@ const dateTimeFormat = new Intl.DateTimeFormat("pl-PL", {
   minute: "2-digit",
 });
 
+const shortDayFormat = new Intl.DateTimeFormat("pl-PL", {
+  timeZone: TIME_ZONE,
+  weekday: "short",
+  day: "2-digit",
+  month: "2-digit",
+});
+
+export function formatShortDay(iso: string) {
+  const parts = Object.fromEntries(
+    shortDayFormat.formatToParts(new Date(iso)).map((p) => [p.type, p.value]),
+  );
+  return `${parts.weekday} ${parts.day}/${parts.month}`;
+}
 export const formatDay = (iso: string) => dayFormat.format(new Date(iso));
 export const formatTime = (iso: string) => timeFormat.format(new Date(iso));
 export const formatDateTime = (iso: string) => dateTimeFormat.format(new Date(iso));
 
 export const formatPercent = (p: number) => `${Math.round(p * 100)}%`;
 export const formatOdds = (odds: number | null) => (odds === null ? "–" : odds.toFixed(2));
+const pointsFormat = new Intl.NumberFormat("pl-PL", { useGrouping: "always" });
+export const formatPoints = (points: number) => pointsFormat.format(points);
+export const formatSignedPoints = (points: number) =>
+  `${points > 0 ? "+" : points < 0 ? "−" : ""}${pointsFormat.format(Math.abs(points))}`;
 export const formatGoals = (xg: number | null) => (xg === null ? "–" : xg.toFixed(2));

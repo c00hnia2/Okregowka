@@ -63,6 +63,34 @@ export type Standing = {
   points: number;
 };
 
+export type User = {
+  id: number;
+  username: string;
+  email: string;
+  created_at: string;
+  balance: number;
+};
+
+export type TransactionKind =
+  | "signup_bonus"
+  | "bet_stake"
+  | "bet_payout"
+  | "bet_refund"
+  | "adjustment";
+
+export type WalletTransaction = {
+  id: number;
+  amount: number;
+  kind: TransactionKind;
+  reference: string;
+  created_at: string;
+  balance_after: number;
+};
+
+export type Wallet = { balance: number; transactions: WalletTransaction[] };
+
+export type Token = { access_token: string; token_type: "bearer"; expires_in: number };
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -72,21 +100,36 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, params?: Record<string, string | number | undefined>) {
+type RequestOptions = {
+  params?: Record<string, string | number | undefined>;
+  token?: string;
+  body?: unknown;
+};
+
+async function request<T>(path: string, { params, token, body }: RequestOptions = {}) {
   const url = new URL(`${API_URL}${path}`);
   for (const [key, value] of Object.entries(params ?? {})) {
     if (value !== undefined) url.searchParams.set(key, String(value));
   }
 
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+
   let response: Response;
   try {
-    response = await fetch(url);
+    response = await fetch(url, {
+      method: body === undefined ? "GET" : "POST",
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
   } catch {
     throw new ApiError(503, `Brak połączenia z API (${API_URL}). Czy backend jest uruchomiony?`);
   }
   if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw new ApiError(response.status, body?.detail ?? `Błąd API: ${response.status}`);
+    const data = await response.json().catch(() => null);
+    const detail = typeof data?.detail === "string" ? data.detail : `Błąd API: ${response.status}`;
+    throw new ApiError(response.status, detail);
   }
   return (await response.json()) as T;
 }
@@ -106,7 +149,7 @@ export function getMatches(params: {
   team_id?: number;
   limit?: number;
 }) {
-  return request<Match[]>("/matches", params);
+  return request<Match[]>("/matches", { params });
 }
 
 export function getMatch(id: number) {
@@ -123,4 +166,31 @@ export function getSeasons() {
 
 export function getStandings(season: string) {
   return orNull(request<Standing[]>(`/seasons/${season}/standings`));
+}
+
+export function login(body: { login: string; password: string }) {
+  return request<Token>("/auth/login", { body });
+}
+
+export function register(body: { username: string; email: string; password: string }) {
+  return request<Token>("/auth/register", { body });
+}
+
+/** Wygasła lub sfałszowana sesja to po prostu brak użytkownika, a nie błąd strony. */
+async function orAnonymous<T>(token: string | undefined, fetcher: (token: string) => Promise<T>) {
+  if (!token) return null;
+  try {
+    return await fetcher(token);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null;
+    throw error;
+  }
+}
+
+export function getMe(token: string | undefined) {
+  return orAnonymous(token, (t) => request<User>("/me", { token: t }));
+}
+
+export function getWallet(token: string | undefined) {
+  return orAnonymous(token, (t) => request<Wallet>("/me/wallet", { token: t }));
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { Nav, NavLinks } from "@/components/Nav";
+import { UserMenu, UserMenuSkeleton } from "@/components/UserMenu";
 
 import "./globals.css";
 
@@ -19,20 +20,27 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pl" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
-        <header className="border-b border-slate-800 bg-slate-950/80 backdrop-blur">
-          <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <Link href="/" className="text-lg font-bold tracking-tight text-white">
-              Okręgówka <span className="text-emerald-400">AI</span>
+        <header className="border-b border-brand-100 bg-brand-50">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4">
+            <Link href="/" className="text-lg font-bold tracking-tight text-slate-900">
+              Okręgówka <span className="text-brand-500">AI</span>
             </Link>
-            <Suspense fallback={<NavLinks pathname={null} />}>
-              <Nav />
-            </Suspense>
+            <div className="order-last w-full md:order-none md:w-auto md:flex-1">
+              <Suspense fallback={<NavLinks pathname={null} />}>
+                <Nav />
+              </Suspense>
+            </div>
+            <div className="ml-auto">
+              <Suspense fallback={<UserMenuSkeleton />}>
+                <UserMenu />
+              </Suspense>
+            </div>
           </div>
         </header>
 
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
 
-        <footer className="border-t border-slate-800 py-6 text-center text-xs text-slate-500">
+        <footer className="border-t border-brand-100 bg-brand-50/60 py-6 text-center text-xs text-slate-500">
           Symulator typowania na wirtualne punkty – bez prawdziwych pieniędzy. Kursy są
           „sprawiedliwe” (1 / prawdopodobieństwo), bez marży bukmachera.
         </footer>

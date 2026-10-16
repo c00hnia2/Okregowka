@@ -1,6 +1,8 @@
+import secrets
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from ml.config import ARTIFACTS_DIR, BACKEND_DIR, DEFAULT_MODEL_NAME, SHEET_URL
@@ -28,6 +30,10 @@ class Settings(BaseSettings):
     sync_interval_minutes: int = 0
 
     cors_origins: list[str] = ["http://localhost:3000"]
+
+    # Bez ustawionego sekretu każdy restart serwera unieważnia wszystkie sesje.
+    jwt_secret: str = Field(default_factory=lambda: secrets.token_urlsafe(32))
+    jwt_expire_minutes: int = 60 * 24 * 7
 
 
 @lru_cache

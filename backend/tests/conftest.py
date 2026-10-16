@@ -70,6 +70,7 @@ def settings(tmp_path) -> Settings:
         artifacts_dir=tmp_path / "artifacts",
         admin_token=ADMIN_TOKEN,
         sync_interval_minutes=0,
+        jwt_secret="test-secret-test-secret-test-secret",
     )
 
 

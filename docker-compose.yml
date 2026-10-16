@@ -1,4 +1,4 @@
-# Uruchomienie: ustaw OKREGOWKA_ADMIN_TOKEN w pliku .env obok tego pliku, potem `docker compose up --build`.
+# Uruchomienie: ustaw OKREGOWKA_ADMIN_TOKEN i OKREGOWKA_JWT_SECRET w pliku .env obok tego pliku, potem `docker compose up --build`.
 services:
   db:
     image: postgres:16-alpine
@@ -22,6 +22,7 @@ services:
       OKREGOWKA_ARTIFACTS_DIR: /data/artifacts
       OKREGOWKA_ADMIN_TOKEN: ${OKREGOWKA_ADMIN_TOKEN:?ustaw OKREGOWKA_ADMIN_TOKEN w pliku .env}
       OKREGOWKA_SYNC_INTERVAL_MINUTES: ${OKREGOWKA_SYNC_INTERVAL_MINUTES:-360}
+      OKREGOWKA_JWT_SECRET: ${OKREGOWKA_JWT_SECRET:?ustaw OKREGOWKA_JWT_SECRET w pliku .env}
     depends_on:
       db:
         condition: service_healthy
